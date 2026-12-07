@@ -158,3 +158,13 @@ Die angeforderten lokalen Prüfungen sind bestanden; kein dabei nachgewiesener P
 Vor öffentlichem Betrieb bleiben Admin-/SMTP-/Hostingkonfiguration, Mail- und Wartungsscheduler sowie vollständige Betreiber-/Datenschutzhinweise einschließlich `PRIVACY_CONTACT_EMAIL` in der Beispielkonfiguration offen. 46 Lintwarnungen, Prisma-Konfigurationswarnungen und der unerreichbare KI-Altcode bleiben unverändert. Spielzustand und Globus bleiben ein separates Arbeitspaket. Keine zusätzliche CI oder Browser-Testdatei angelegt. Kein Commit, Push, Branchlöschen oder Deployment.
 
 Commit-Message-Vorschlag für die reine Berichtsänderung: `docs: record local moderation acceptance results`.
+
+## 7. Übergabe an den zentralen Sprintauftrag
+
+Stand: 2026-12-08. Die geprüfte Moderationsimplementierung einschließlich Abschnitt 6 wurde auf ausdrücklichen Auftrag nach `develop` gemergt und gepusht (Merge-Commit `d4a1cdf`). Die Aussagen zum noch ausstehenden Merge in Abschnitt 6.5 beschreiben den Stand vor diesem Auftrag.
+
+Die fünf offenen Pakete zur Betriebsabnahme wurden mit Voraussetzungen, Umfang und Abnahmekriterien nach [TODO.md](../TODO.md) übertragen. Diese Datei ist ab jetzt die einzige aktive Aufgabenliste. Die Paketplanung ist kein Nachweis einer Umsetzung; die fünf Betriebspakete sind weiterhin offen. Künftige Prüfergebnisse und Änderungen werden hier dokumentiert und aus der TODO verlinkt.
+
+Der Fortsetzungsablauf ist in `AGENTS.md` und im Projektskill `.agents/skills/tern-continue-project/SKILL.md` hinterlegt. Der aktuelle Einrichtungsauftrag umfasst Workflow und Planung; mit der Betriebsabnahme wurde dabei noch nicht begonnen.
+
+Geprüft: Skill-Frontmatter mit dem vorhandenen YAML-Parser, lokale Dateiverweise und `git diff --check`. Der Python-Validator war mangels Python nicht ausführbar; keine Abhängigkeit dafür installiert. Eine unabhängige rein lesende Trockenübung prüfte die Fortsetzung bei fortgeschrittenem Remote-Branch und bei fehlendem Zugang mit fremden lokalen Änderungen. Daraus wurde die ausdrückliche Remote-Synchronisierung vor jeder Integration ergänzt. Keine App-, DB- oder Betriebsprüfung in diesem Einrichtungsauftrag ausgeführt.
