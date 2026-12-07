@@ -1,47 +1,6 @@
+import Link from "next/link";
+import { privacyVersion } from "@/features/questions/contracts";
 export default function TermsPage() {
-  return (
-    <main className="prose mx-auto p-8">
-      <h1>Datenschutzerklärung</h1>
-
-      <p>
-        Wir verarbeiten personenbezogene Daten nur, soweit dies für den Betrieb
-        dieser Website erforderlich ist.
-      </p>
-
-      <h2>Verarbeitete Daten</h2>
-      <ul>
-        <li>E-Mail-Adresse (nur bei freiwilliger Angabe)</li>
-        <li>Inhalte der eingereichten Fragen</li>
-        <li>Technische Zugriffsdaten (z. B. IP-Adresse)</li>
-      </ul>
-
-      <h2>Zweck</h2>
-      <ul>
-        <li>Prüfung und ggf. Veröffentlichung der eingereichten Fragen</li>
-        <li>Kontaktaufnahme bei Rückfragen oder Annahme</li>
-      </ul>
-
-      <h2>Speicherung</h2>
-      <p>
-        E-Mail-Adressen werden nur für die Dauer der Prüfung gespeichert und
-        anschließend gelöscht.
-      </p>
-
-      <h2>Weitergabe</h2>
-      <p>Es erfolgt keine Weitergabe an Dritte.</p>
-
-      <h2>Rechte</h2>
-      <p>
-        Sie haben jederzeit das Recht auf Auskunft, Löschung und Widerruf Ihrer
-        Einwilligung.
-      </p>
-
-      <p>
-        Kontakt:{" "}
-        <a href="mailto:hello@deine-domain.de">
-          hello@deine-domain.de
-        </a>
-      </p>
-    </main>
-  );
+ const contact=process.env.PRIVACY_CONTACT_EMAIL;
+ return <main className="mx-auto max-w-3xl p-8 overflow-auto h-dvh"><h1>Hinweise zu deinen Angaben</h1><p>Stand: {privacyVersion}</p><h2>Fragen einreichen</h2><p>Wir speichern deine Frage, Antworten und freiwillige Ortsangaben, um den Beitrag redaktionell zu prüfen und gegebenenfalls im Quiz zu veröffentlichen. Bitte trage keine persönlichen oder vertraulichen Angaben ein.</p><p>Eine Kontaktadresse wird im Formular nicht erhoben. Du erhältst eine Eingangsbestätigung auf der Seite; eine persönliche E-Mail-Benachrichtigung wird nicht angeboten.</p><h2>Admin-Benachrichtigung</h2><p>Die Redaktion erhält eine E-Mail mit dem Fragetext, Eingangszeitpunkt und einem geschützten Beitragslink. Für den Versand wird im eingerichteten Betrieb ein Maildienst verwendet. Es findet keine KI-Verarbeitung statt.</p><h2>Aufbewahrung und technische Daten</h2><p>Originaleinreichung, Entwurf und redaktionelle Entscheidungen werden getrennt gespeichert. Offene und veröffentlichte Beiträge bleiben für die Bearbeitung und Nachvollziehbarkeit erhalten. Abgelehnte Beiträge werden durch den regelmäßig auszuführenden Wartungslauf nach 90 Tagen entfernt. Alte Kontaktfelder werden bei diesem Lauf gelöscht. Technische Schutz-Zähler enthalten gehashte Kennungen und werden nach Ablauf entfernt. Hosting- und Maildienste können eigene technische Protokolle führen.</p><h2>Kontakt</h2>{contact?<p>Bei Fragen zur Verarbeitung oder Löschung: <a href={"mailto:"+contact}>{contact}</a></p>:<p>Der Betreiber muss vor öffentlicher Freischaltung seine Kontaktangaben und die Angaben zu den eingesetzten Hosting- und Maildiensten ergänzen.</p>}<Link href="/">Zurück zum Spiel</Link></main>;
 }

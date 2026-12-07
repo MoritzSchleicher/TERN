@@ -6,22 +6,25 @@ type TextInputProps = {
     placeholder?: string
     required?: boolean
     info?: string
+    maxLength?: number
+    value?: string
+    error?: string
     onChange?: React.ChangeEventHandler<HTMLInputElement>;
 };
 
-export function TextInput({ name, headline, placeholder, required, info, onChange }: TextInputProps){
+export function TextInput({ name, headline, placeholder, required, info, onChange, maxLength = 200, value, error }: TextInputProps){
     return (
         <div
             className="
                 w-full
-                h-[7.5dvh]
+                min-h-[7.5dvh] shrink-0
                 flex
                 flex-col
                 justify-between
                 items-start
             "
         >
-            <span
+            <label htmlFor={name}
                 className="    
                     w-full                
                     text-[2.18dvh]
@@ -69,11 +72,15 @@ export function TextInput({ name, headline, placeholder, required, info, onChang
                     </PortalTooltip>
                 </span>
                 )}
-            </span>
+            </label>
             <input
                 type="text"
                 name={name}
-                maxLength={75}
+                id={name}
+                maxLength={maxLength}
+                value={value}
+                aria-invalid={!!error}
+                aria-describedby={error ? name+"-error" : undefined}
                 placeholder={placeholder}
                 required={required}
                 autoComplete="off"
@@ -95,6 +102,7 @@ export function TextInput({ name, headline, placeholder, required, info, onChang
                 "
             >            
             </input>
+            {error && <small id={name+"-error"} role="alert">{error}</small>}
         </div>
     )
 }

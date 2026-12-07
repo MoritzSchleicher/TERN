@@ -98,6 +98,14 @@ model QuestionSubmission {
   lat Float?
   lng Float?
 
+  draft         Json?
+  revision      Int @default(0)
+  submissionKey String? @unique
+  payloadHash   String?
+  duplicateOf   String?
+  privacyVersion String?
+  notification AdminNotification?
+  events ModerationEvent[]
   email         String?
   termsAccepted Boolean?
 
@@ -116,4 +124,44 @@ model QuestionSubmission {
   // optional fürs Debugging / Abuse prevention:
   // ip        String?
   // userAgent String?
+}
+
+model AdminSession {
+  tokenHash String @id
+  adminName String
+  credentialVersion String
+  expiresAt DateTime
+  @@index([expiresAt])
+}
+
+model RateBucket {
+  key String @id
+  count Int
+  expiresAt DateTime
+  @@index([expiresAt])
+}
+
+model AdminNotification {
+  id String @id @default(cuid())
+  submissionId String @unique
+  submission QuestionSubmission @relation(fields: [submissionId], references: [id], onDelete: Cascade)
+  status String @default("pending")
+  attempts Int @default(0)
+  nextAttemptAt DateTime @default(now())
+  leaseUntil DateTime?
+  leaseToken String?
+  sentAt DateTime?
+  lastError String?
+  createdAt DateTime @default(now())
+  @@index([status, nextAttemptAt])
+}
+
+model ModerationEvent {
+  id String @id @default(cuid())
+  submissionId String
+  submission QuestionSubmission @relation(fields: [submissionId], references: [id], onDelete: Cascade)
+  actor String
+  action String
+  reason String?
+  createdAt DateTime @default(now())
 }
