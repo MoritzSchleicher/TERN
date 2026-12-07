@@ -1,9 +1,7 @@
 import OpenAI from "openai";
 import { AiQuestionPartialJsonSchema } from "./aiQuestionPartial.schema.json";
 
-const openai = new OpenAI({
-  apiKey: process.env.OPENAI_API_KEY,
-});
+
 
 type SubmissionForAI = {
   question: string;
@@ -12,7 +10,7 @@ type SubmissionForAI = {
   wrongAnswerB?: string | null;
   lat?: number | null;
   lng?: number | null;
-  email?: string | null;
+
 };
 
 export async function aiFillSubmission(
@@ -20,7 +18,7 @@ export async function aiFillSubmission(
   base: Record<string, unknown>
 ) {
     if (!process.env.OPENAI_API_KEY) throw new Error("Missing OPENAI_API_KEY");
-    console.log("OpenAI key loaded:", process.env.OPENAI_API_KEY.slice(0, 7) + "...");
+    throw new Error("AI adapter is disabled until a separately reviewed activation");
 
 
     const systemPrompt = `
@@ -39,7 +37,7 @@ export async function aiFillSubmission(
         instruction: "Fill missing fields only.",
     };
 
-    const response = await (openai.responses.create as any)({
+    const response = await (new OpenAI({ apiKey: process.env.OPENAI_API_KEY }).responses.create)({
         model: "gpt-4.1-mini",
         max_output_tokens: 600,
         input: [
@@ -58,7 +56,7 @@ export async function aiFillSubmission(
     });
 
     const text = response.output_text;
-    console.log("AI raw output_text:", text);
+
 
     try {
         return JSON.parse(text);

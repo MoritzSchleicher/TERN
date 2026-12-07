@@ -8,11 +8,12 @@ import { ButtonType } from "@/types/general_data_types";
 
 type ScreenMenuProps = {
   onStart: () => void;
+  onSubmit: () => void;
   game_state: GameState;
   controls: any
 };
 
-export default function ScreenMenu({ onStart, game_state, controls }: ScreenMenuProps) {
+export default function ScreenMenu({ onStart, onSubmit, game_state, controls }: ScreenMenuProps) {
   useEffect(() => {
     if(game_state !== GameState.MENU) return;
 
@@ -60,6 +61,7 @@ export default function ScreenMenu({ onStart, game_state, controls }: ScreenMenu
                   w-full
                   h-full
               ">
+              <MainButton text="Frage einreichen" type={ButtonType.BUTTON} onClick={onSubmit}/>
               <MainButton text="Spiel starten" type={ButtonType.BUTTON} onClick={onStart}></MainButton>
           </div>
         </div>

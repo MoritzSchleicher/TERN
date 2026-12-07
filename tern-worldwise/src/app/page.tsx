@@ -367,6 +367,7 @@ export default function Main() {
       {game_state == GameState.MENU && 
         <ScreenMenu
           onStart={ handle_start_button_clicked }
+          onSubmit={handle_continue_clicked}
           game_state={game_state}
           controls={anim_menu_controls}
         />

@@ -1,5 +1,6 @@
 // components/ScreenSubmit.tsx
-import React, { useEffect, useState } from "react";
+import React, { useEffect } from "react";
+import { useSubmissionForm } from "@/features/submissions/useSubmissionForm";
 import { motion } from "framer-motion";
 
 import { UIOverlay } from "../ui/UIOverlay";
@@ -9,7 +10,7 @@ import { MainButton } from "../ui/buttons/MainButton";
 import { SecondaryButton } from "../ui/buttons/SecondaryButton";
 
 import { GameState } from "@/types/main_game_types";
-import { ButtonType, SubmitPayload } from "@/types/general_data_types";
+import { ButtonType } from "@/types/general_data_types";
 
 type ScreenSubmitProps = {
   onBack: () => void;
@@ -18,106 +19,8 @@ type ScreenSubmitProps = {
 };
 
 export default function ScreenSubmit({ onBack, game_state, onCoordsChange }: ScreenSubmitProps) {
-  /* Email */
-  useEffect(() => {
-    if (game_state !== GameState.SUBMIT) return;
-  }, [game_state]);
-
-  const [emailFilled, setEmailFilled] = useState(false);
-
-  /* Coords */
-  const [latStr, setLatStr] = useState("");
-  const [lngStr, setLngStr] = useState("");
-
-  useEffect(() => {
-    if (!onCoordsChange) return;
-    const lat = parseCoord(latStr);
-    const lng = parseCoord(lngStr);
-    onCoordsChange({ lat, lng });
-  }, [latStr, lngStr, onCoordsChange]);
-
-  /*
-  ╔═════════════════════════════════════════════════════════════════════════════╗
-  ║                                                                             ║
-  ║                               HELPERS                                       ║
-  ║                                                                             ║
-  ╚═════════════════════════════════════════════════════════════════════════════╝
-  */
-  const getString = (data: FormData, key: string) => {
-    const v = data.get(key);
-    return typeof v === "string" ? v.trim() : "";
-  };
-
-  const getOptionalString = (data: FormData, key: string) => {
-    const s = getString(data, key);
-    return s.length ? s : undefined;
-  };
-
-  const getOptionalNumber = (data: FormData, key: string) => {
-    const s = getString(data, key);
-    if (!s) return undefined;
-    const n = Number(s.replace(",", ".")); // falls User Komma eintippt
-    return Number.isFinite(n) ? n : undefined;
-  };
-
-  const parseCoord = (s: string): number | undefined => {
-    const cleaned = s
-      .trim()
-      .replace(",", ".")
-      .replace(/[^\d.+-]/g, ""); // entfernt ° N E etc.
-    if (!cleaned) return undefined;
-    const n = Number(cleaned);
-    return Number.isFinite(n) ? n : undefined;
-  };
-
-
-  /*
-  ╔═════════════════════════════════════════════════════════════════════════════╗
-  ║                                                                             ║
-  ║                               HANDLER                                       ║
-  ║                                                                             ║
-  ╚═════════════════════════════════════════════════════════════════════════════╝
-  */
-  const handle_submit = async (e: React.FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    const data = new FormData(e.currentTarget);
-
-    const question = getString(data, "question");
-    const correct_answer = getString(data, "correct_answer");
-
-    const email = getOptionalString(data, "email");
-    const terms_accepted = data.get("terms") === "on";
-
-    if (!question || !correct_answer) return;
-    if (email && !terms_accepted) return;
-
-    const payload: SubmitPayload = {
-      question,
-      correct_answer,
-      wrong_answer_a: getOptionalString(data, "wrong_answer_a"),
-      wrong_answer_b: getOptionalString(data, "wrong_answer_b"),
-      lat: getOptionalNumber(data, "lat"),
-      lng: getOptionalNumber(data, "lng"),
-      ...(email ? { email, terms_accepted } : {}),
-    };
-
-    const res = await fetch("/api/questions/submit", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(payload),
-    });
-
-    if (!res.ok) {
-      const err = await res.json().catch(() => null);
-      console.error("submit failed", err);
-      return;
-    }
-
-    const out = await res.json();
-    console.log("submitted", out);
-    onBack(); // oder weiter screen / success message
-  };
-
+  const { onSubmit, busy, success, message, errors, latStr, lngStr, setLatStr, setLngStr, coordinates } = useSubmissionForm();
+  useEffect(() => { if (game_state === GameState.SUBMIT) onCoordsChange?.(coordinates); }, [game_state, coordinates, onCoordsChange]);
   return (
     <UIOverlay>
       <motion.div
@@ -192,7 +95,7 @@ export default function ScreenSubmit({ onBack, game_state, onCoordsChange }: Scr
 
         <form
           id="right_side"
-          onSubmit={handle_submit}
+          onSubmit={onSubmit}
           className="
             relative
             h-full
@@ -280,19 +183,19 @@ export default function ScreenSubmit({ onBack, game_state, onCoordsChange }: Scr
                     shadow-[4px_4px_10px_rgba(0,0,0,0.08)]
                   ">
                     Pflichtfelder sind mit * markiert.
-                    Nicht ausgefüllte Felder werden KI-gestützt ergänzt.
+                    Deine Frage wird redaktionell geprüft und ergänzt. Sie wird erst nach Freigabe veröffentlicht.
                 </span>
 
                 <TextInput
-                  name="question"
+                  name="question" maxLength={300} error={errors.question}
                   headline="Frage*"
                   placeholder="Was kostet die Welt?"
                   required
                 />
 
-                <TextInput name="correct_answer" headline="Richtige Antwort*" placeholder="Das Richtige" required/>
-                <TextInput name="wrong_answer_a" headline="Falsche Antwort A" placeholder="Das Falsche"/>
-                <TextInput name="wrong_answer_b" headline="Falsche Antwort B" placeholder="Das Lustige"/>
+                <TextInput name="correct_answer" maxLength={200} error={errors.correct_answer} headline="Richtige Antwort*" placeholder="Das Richtige" required/>
+                <TextInput name="wrong_answer_a" maxLength={200} error={errors.wrong_answer_a} headline="Falsche Antwort A" placeholder="Das Falsche"/>
+                <TextInput name="wrong_answer_b" maxLength={200} error={errors.wrong_answer_b} headline="Falsche Antwort B" placeholder="Das Lustige"/>
 
                 <div
                   className="
@@ -307,8 +210,8 @@ export default function ScreenSubmit({ onBack, game_state, onCoordsChange }: Scr
                     portrait:gap-[2.5dvh]
                   "
                 >
-                  <TextInput name="lat" headline="Breitengrad" placeholder="48°N" onChange={(e) => setLatStr(e.currentTarget.value)}/>
-                  <TextInput name="lng" headline="Längengrad" placeholder="7,8°E" onChange={(e) => setLngStr(e.currentTarget.value)}/>
+                  <TextInput name="lat" value={latStr} error={errors.lat} maxLength={30} headline="Breitengrad" placeholder="48°N" onChange={(e) => setLatStr(e.currentTarget.value)}/>
+                  <TextInput name="lng" value={lngStr} error={errors.lng} maxLength={30} headline="Längengrad" placeholder="7,8°E" onChange={(e) => setLngStr(e.currentTarget.value)}/>
                 </div>
               </div>
 
@@ -324,7 +227,7 @@ export default function ScreenSubmit({ onBack, game_state, onCoordsChange }: Scr
               <div
                 id="email_container"
                 className="
-                  h-[19dvh]
+                  min-h-[19dvh] shrink-0
                   w-full
                   flex
                   flex-col
@@ -336,41 +239,8 @@ export default function ScreenSubmit({ onBack, game_state, onCoordsChange }: Scr
                   portrait:gap-2
                 "
               >
-                <TextInput
-                 name="email"
-                 headline="Email"
-                 info="
-                    Wenn du über die Annahme deiner Frage informiert werden möchtest,
-                    gib bitte deine E-Mail-Adresse an.
-                  "
-                  onChange={(e) => setEmailFilled(e.currentTarget.value.trim().length > 0)}
-                />
-
-                <div
-                  className="
-                    w-full
-                    h-auto
-                    flex
-                    flex-row
-                    gap-[8px]
-                    px-2
-                  "
-                >
-                  <input id="terms_box" type="checkbox" className="cursor-pointer" name="terms" required={emailFilled} />
-                  <label htmlFor="terms_box" className="text-[2.18dvh] cursor-pointer">
-                     Ich stimme den{" "}
-                      <a
-                        href="/terms"
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="underline underline-offset-2"
-                      >
-                        Nutzungsbedingungen
-                      </a>{" "}
-                      zu.
-                  </label>
-                </div>
-
+                <p className="text-sm">Koordinaten: Dezimalgrad, z. B. 48,5°N und 7,8°E. S/W werden negativ. <a href="/terms" target="_blank" rel="noreferrer" className="underline">Hinweise zu deinen Angaben</a></p>
+                {message && <p role={success ? "status" : "alert"} aria-live="polite">{message}</p>}
                 <div
                   className="
                     flex
@@ -394,7 +264,7 @@ export default function ScreenSubmit({ onBack, game_state, onCoordsChange }: Scr
                     type={ButtonType.BUTTON}
                   />
 
-                  <MainButton text="Einreichen" type={ButtonType.SUBMIT} />
+                  <MainButton text={success ? "Eingegangen" : busy ? "Wird eingereicht …" : "Einreichen"} disabled={busy || success} type={ButtonType.SUBMIT} />
                 </div>
               </div>
             </div>

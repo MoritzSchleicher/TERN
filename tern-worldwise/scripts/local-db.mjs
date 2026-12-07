@@ -1,0 +1,13 @@
+import EmbeddedPostgres from 'embedded-postgres';
+import { existsSync, mkdirSync } from 'node:fs';
+const dir = '.local-test/postgres';
+mkdirSync('.local-test',{recursive:true});
+const pg = new EmbeddedPostgres({databaseDir:dir,user:'tern_test',password:'local-test-only',port:55439,persistent:true,postgresFlags:['-h','127.0.0.1'],onLog:()=>{},onError:console.error});
+if(!existsSync(dir+'/PG_VERSION'))await pg.initialise();
+await pg.start();
+const client=pg.getPgClient();await client.connect();
+const found=await client.query("SELECT 1 FROM pg_database WHERE datname='tern_test'");
+await client.end();if(!found.rowCount)await pg.createDatabase('tern_test');
+console.log('Isolated PostgreSQL ready on 127.0.0.1:55439 / tern_test');
+process.on('SIGINT',async()=>{await pg.stop();process.exit(0);});
+setInterval(()=>{},60000);
