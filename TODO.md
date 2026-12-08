@@ -6,9 +6,9 @@ Stand: 2026-12-08. **Sprintziel: Die manuelle Moderation für den öffentlichen 
 
 Die Moderationsimplementierung ist auf `develop` gemergt und gepusht (`d4a1cdf`). Lokale DB-Integration, HTTP, Browserablauf, Dateiversand, Typen, Lint und Produktionsbuild wurden geprüft; Lint hat 46 bestehende Warnungen. Nachweise und lokale Konfiguration: [Fortschrittsbericht, Abschnitt 6](docs/implementation-progress.md#6-tatsächlich-ausgeführt-am-2026-12-08). Die folgende Planung ersetzt die bisherige aktive Paketliste in dessen Abschnitt 7.
 
-**Aktuelle Aktion:** Mit Paket 2.1 beginnen: alten Schema-/Migrationsstand aus Git bestimmen und die isolierte Prüfdatenbank festlegen. Danach wenige zusammenhängende Teilaufgaben und den Arbeitsbranch hier ergänzen. Noch keine Umsetzung dieser Betriebspakete erfolgt.
+**Aktuelle Aktion:** Paket 2.1 bestanden; lokale Vorbereitungen abgeschlossen. Moritz hat am 2026-12-08 zunächst Platzhalter und Debugbetrieb gewünscht. Reale Mail-/Betreiberkonfiguration bleibt zurückgestellt; bei bestätigtem Vercel-Zugang zunächst Projekt, Zielumgebung und Datenbankzuordnung rein lesend prüfen. Bis dahin keine ausführbare unabhängige Restarbeit bekannt.
 
-**Arbeitsstand:** Workflow und zentrale Sprintplanung sind eingerichtet. Beim nächsten Fortsetzungsauftrag Git-Status und Remote-Stand prüfen und Paket 2.1 auf einem passenden Arbeitsbranch beginnen. Die Einrichtung des Workflows zählt nicht als Betriebsabnahme.
+**Arbeitsstand:** Arbeitsbranch `codex/legacy-migration-check`, Abschlussziel `develop` mit geprüftem Remote-Stand; Branch bleibt erhalten. Wartungskorrektur in `36d08c1`. Altbestandsmigration, lokale Mail-Grenzfälle und korrigierte Wartung geprüft; `PRIVACY_CONTACT_EMAIL` in der Beispielkonfiguration ergänzt. [Nachweise: Fortschrittsbericht, Abschnitt 8](docs/implementation-progress.md#8-isolierte-betriebsprüfungen-am-2026-12-08). Keine neuen Abhängigkeiten oder Testdateien.
 
 ## 2. Arbeitspakete
 
@@ -16,7 +16,7 @@ Bearbeitungsreihenfolge 2.1 bis 2.5. Unabhängige Vorbereitungen dürfen bei ein
 
 ### 2.1 Migration auf einem isolierten Altbestand prüfen
 
-**Status:** Offen. **Voraussetzung:** Der Schema- und Migrationsstand vor der Moderationsmigration ist festgelegt.
+**Status:** Abgenommen. **Voraussetzung:** Altstand `5dc30ae`, letzte historische Migration `20260127185452_add_submission_retry_fields`. Vollständiger Datenvergleich sowie HTTP-Sichtbarkeit und Freigabe bestanden; [Nachweis 8.1](docs/implementation-progress.md#81-altbestandsmigration).
 
 **Umfang:** Eine separate, ausdrücklich benannte lokale Prüfdatenbank mit dem alten Schema und synthetischen Beispieldaten vorbereiten. Die vorhandene Datenbank `127.0.0.1:55439/tern_test` samt Testdaten erhalten. Beispiele für alte Einreichungen, bestehende Fragen und deren Verknüpfungen vor der Migration erfassen. Anschließend die additive Moderationsmigration anwenden und die Behandlung des Altbestands sowie den Moderationsablauf prüfen. Keine Produktionsdaten verwenden, keinen Reset des bestehenden Testbestands ausführen.
 
@@ -24,7 +24,7 @@ Bearbeitungsreihenfolge 2.1 bis 2.5. Unabhängige Vorbereitungen dürfen bei ein
 
 ### 2.2 Vercel-Konfiguration und Adminzugang einrichten
 
-**Status:** Offen. **Voraussetzung:** Paket 2.1 bestanden; Zielumgebung und zugehörige Datenbank sind eindeutig festgelegt.
+**Status:** Blockiert. Paket 2.1 bestanden; Vercel-Projekt, Zielumgebung, Datenbankzuordnung und Zugang fehlen noch. Vercel-Plugin gefunden, aber nicht verbunden; Browserprüfung wegen konkurrierender Benutzereingaben beendet. Keine gehosteten Einstellungen geändert. [Nachweis 8.4](docs/implementation-progress.md#84-betriebsgrenzen-und-übergabe).
 
 **Umfang:** Vorhandene Vercel-Projekteinstellungen, Build-/Startkonfiguration, Branchzuordnung und Trennung der Umgebungen prüfen. Benötigte Variablen für Datenbank, Basis-URL, Adminname, Passworthash und Sessionsecret vollständig zuordnen; Geheimnisse nicht im Repository speichern. KI deaktiviert lassen. Proxy-Verhalten und dazu passende Ratenlimitkonfiguration prüfen. Änderungen an einer gehosteten Umgebung und ein etwaiges Deployment erst nach entsprechendem Auftrag ausführen.
 
@@ -32,7 +32,7 @@ Bearbeitungsreihenfolge 2.1 bis 2.5. Unabhängige Vorbereitungen dürfen bei ein
 
 ### 2.3 Mailbetrieb und regelmäßigen Mail-Worker einrichten
 
-**Status:** Offen. **Voraussetzung:** Paket 2.2 bestanden; Versanddienst, Absender und vorgesehener Adminempfänger sind festgelegt.
+**Status:** Blockiert. Lokale Dateiversand-, Konkurrenz-, Wiederholungs- und Lease-Prüfung bestanden ([Nachweis 8.2](docs/implementation-progress.md#82-lokaler-mailbetrieb)); keine Betriebsabnahme. Paket 2.2, Maildienst, Absender, Adminempfänger, Scheduler und echte Versandfreigabe fehlen.
 
 **Umfang:** SMTP-Konfiguration und regelmäßigen Aufruf des vorhandenen begrenzten Mail-Workers einrichten. Den Ausführungsweg passend zum tatsächlichen Hosting festlegen. Wiederholungen, Versand-Lease, maximal fünf Versuche und manuelles Neu-Vormerken prüfen. Zunächst den vorhandenen lokalen Dateitransport verwenden; echten SMTP-Versand erst mit ausdrücklicher Freigabe für den vorgesehenen Empfänger prüfen.
 
@@ -40,7 +40,7 @@ Bearbeitungsreihenfolge 2.1 bis 2.5. Unabhängige Vorbereitungen dürfen bei ein
 
 ### 2.4 Regelmäßige Wartung einrichten
 
-**Status:** Offen. **Voraussetzung:** Ausführungsweg für regelmäßige Aufgaben aus Paket 2.3 steht fest; die vorgesehenen Aufbewahrungsfristen sind bestätigt.
+**Status:** Blockiert. Zwei nachgewiesene Bereinigungsfehler behoben; isolierte Datenprüfung einschließlich Wiederholung und sichtbarem Ausführungsfehler bestanden ([Nachweis 8.3](docs/implementation-progress.md#83-wartungskorrektur-und-isolierte-prüfung)). Scheduler aus Paket 2.3, Bestätigung der vorhandenen Fristen und produktiver Ausführungsauftrag fehlen; keine Betriebsabnahme.
 
 **Umfang:** Das vorhandene Wartungsskript und seine Löschbedingungen gegen die vorgesehenen Fristen prüfen und seinen regelmäßigen Aufruf konfigurieren. Die Bereinigung mit gezielt vorbereiteten synthetischen Daten in einer isolierten Umgebung prüfen; bestehenden lokalen Testbestand erhalten. Produktive Ausführung erst nach entsprechendem Auftrag.
 
@@ -48,7 +48,7 @@ Bearbeitungsreihenfolge 2.1 bis 2.5. Unabhängige Vorbereitungen dürfen bei ein
 
 ### 2.5 Betreiber- und Datenschutzhinweise vervollständigen
 
-**Status:** Offen. **Voraussetzung:** Tatsächlicher Betreiber und Kontaktadresse liegen vor; Hosting, Maildienst und Aufbewahrungsfristen aus den vorherigen Paketen stehen fest.
+**Status:** Blockiert. `PRIVACY_CONTACT_EMAIL` mit ungültiger Beispieladresse und Betriebshinweis in `.env.example` ergänzt. Tatsächlicher Betreiber, öffentliche Kontaktadresse sowie Hosting-, Maildienst- und Fristenangaben fehlen; keine öffentliche Freischaltung oder rechtliche Abnahme erfolgt.
 
 **Umfang:** Betreiber-/Dienstangaben und Datenschutzhinweise mit den tatsächlichen Angaben vervollständigen. Manuelle Moderation, deaktivierte KI, gespeicherte Daten, Benachrichtigungsweg und Aufbewahrungsfristen mit dem eingerichteten Betrieb abgleichen. `PRIVACY_CONTACT_EMAIL` in der Beispielkonfiguration ergänzen und für die Zielumgebung festlegen. Fehlende Betreiberangaben von Moritz einholen, keine Angaben erfinden.
 
@@ -56,7 +56,7 @@ Bearbeitungsreihenfolge 2.1 bis 2.5. Unabhängige Vorbereitungen dürfen bei ein
 
 ## 3. Bekannte offene Angaben und Freigaben
 
-Für Paket 2.1 ist aktuell kein Nutzereingriff bekannt; den alten Stand aus dem Repository ermitteln. Für spätere Pakete fehlen noch die verifizierte Zielumgebung/Vercel-Zuordnung, der Versanddienst mit Absender und Adminempfänger sowie tatsächliche Betreiber-/Kontaktangaben. Diese Informationen zuerst in vorhandenen Projektquellen beziehungsweise autorisierten verbundenen Diensten suchen; nur weiterhin fehlende Angaben gebündelt erfragen. Keine Zugangsdaten in diese Datei schreiben.
+Paket 2.1 benötigt keinen Nutzereingriff mehr. Moritz wünscht vorerst Platzhalter und lokalen Debugbetrieb; reale Absender-/Empfänger- und Betreiberangaben werden später gemeinsam festgelegt. Für eine Betriebsabnahme fehlen weiterhin die verifizierte Zielumgebung/Vercel-Zuordnung und ihr Zugang, Maildienst mit Absender und Adminempfänger, tatsächliche Betreiber-/Kontaktangaben sowie die Bestätigung der vorhandenen Aufbewahrungsregeln (90 Tage für abgelehnte Beiträge nach letzter Bearbeitung, Alt-Kontaktfelder beim Wartungslauf). Repository und verfügbare Integrationen wurden geprüft. Gehostete Änderungen, produktive Wartung und echter Versand benötigen anschließend einen konkreten Auftrag. Keine Zugangsdaten in diese Datei schreiben.
 
 ## 4. Grenzen und Sprintabschluss
 
