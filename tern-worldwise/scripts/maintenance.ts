@@ -6,7 +6,8 @@ try{
  await prisma.$transaction([
   prisma.adminSession.deleteMany({where:{expiresAt:{lt:new Date()}}}),
   prisma.rateBucket.deleteMany({where:{expiresAt:{lt:new Date()}}}),
-  prisma.questionSubmission.updateMany({where:{email:{not:null}},data:{email:null,termsAccepted:null}}),
+  // Preserve updatedAt so contact cleanup does not postpone the rejection retention cutoff.
+  prisma.$executeRaw`UPDATE "QuestionSubmission" SET "email" = NULL, "termsAccepted" = NULL WHERE "email" IS NOT NULL OR "termsAccepted" IS NOT NULL`,
   prisma.questionSubmission.deleteMany({where:{status:"rejected",updatedAt:{lt:cutoff}}}),
  ]);
 }finally{await prisma.$disconnect();}

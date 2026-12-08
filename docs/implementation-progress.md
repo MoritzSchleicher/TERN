@@ -168,3 +168,76 @@ Die fünf offenen Pakete zur Betriebsabnahme wurden mit Voraussetzungen, Umfang 
 Der Fortsetzungsablauf ist in `AGENTS.md` und im Projektskill `.agents/skills/tern-continue-project/SKILL.md` hinterlegt. Der aktuelle Einrichtungsauftrag umfasst Workflow und Planung; mit der Betriebsabnahme wurde dabei noch nicht begonnen.
 
 Geprüft: Skill-Frontmatter mit dem vorhandenen YAML-Parser, lokale Dateiverweise und `git diff --check`. Der Python-Validator war mangels Python nicht ausführbar; keine Abhängigkeit dafür installiert. Eine unabhängige rein lesende Trockenübung prüfte die Fortsetzung bei fortgeschrittenem Remote-Branch und bei fehlendem Zugang mit fremden lokalen Änderungen. Daraus wurde die ausdrückliche Remote-Synchronisierung vor jeder Integration ergänzt. Keine App-, DB- oder Betriebsprüfung in diesem Einrichtungsauftrag ausgeführt.
+
+## 8. Isolierte Betriebsprüfungen am 2026-12-08
+
+Ausgangsstand: sauberes `develop` auf `f44c407`, nach `git fetch origin` identisch mit `origin/develop`. Arbeitsbranch `codex/legacy-migration-check`. Node 22.18.0, Prisma Client 6.16.3, Next 15.5.7; vorhandene Abhängigkeiten verwendet. Keine neuen Testdateien oder Abhängigkeiten angelegt. Alle nachfolgend genannten Daten sind synthetisch. Der bestehende Bestand `127.0.0.1:55439/tern_test` wurde weder gestartet noch verändert.
+
+### 8.1 Altbestandsmigration
+
+Eigene persistente PostgreSQL-Instanz mit vorhandenem `embedded-postgres`, Datenverzeichnis `tern-worldwise/.local-test/legacy-postgres`, Port 55440, Benutzer `tern_legacy`. Eigentliche Altbestandsprüfung in `tern_legacy_acceptance`; lokale synthetische Zugangsdaten nur im Prozess verwendet. Kein Produktionszugriff und kein Datenbankreset.
+
+Historischer Ausgangsstand: Schema und sechs Migrationen bis einschließlich `20260127185452_add_submission_retry_fields` per `git show 5dc30ae:tern-worldwise/...` nach `.local-test/legacy-prisma` kopiert. Der aktuelle Moderationsstand ergänzt ausschließlich die siebte Migration `20261012090000_manual_moderation`; die sechs älteren SQL-Dateien sind unverändert.
+
+Ausgeführte Prisma-Kommandos in `tern-worldwise/`, beide Verbindungsvariablen ausdrücklich auf die lokale Prüfdatenbank gesetzt:
+
+```powershell
+$env:DATABASE_URL = 'postgresql://tern_legacy:local-legacy-only@127.0.0.1:55440/tern_legacy_acceptance'
+$env:DATABASE_URL_UNPOOLED = $env:DATABASE_URL
+npx.cmd --no-install prisma migrate deploy --config .local-test/legacy-prisma/prisma.config.ts
+# Synthetischen Altbestand einfügen und vollständigen Snapshot erfassen.
+npx.cmd --no-install prisma migrate deploy
+```
+
+Die lokale historische Konfiguration enthält `defineConfig({schema:'schema.prisma',migrations:{path:'migrations'}})` und liegt neben dem kopierten Schema. Wichtig: `--schema` allein genügt im Projekt nicht, weil `prisma.config.ts` den Migrationspfad separat festlegt. Ein erster noch leerer Probelauf in `tern_legacy_migration` hatte deshalb bereits sieben Migrationen angewendet; er zählt ausdrücklich nicht als Altbestandsnachweis. Die eigentliche Abnahme erfolgte anschließend frisch in `tern_legacy_acceptance` mit nachgewiesenen sechs Migrationen und noch fehlender Spalte `draft` vor der Befüllung.
+
+Altbestand: ein Benutzer, vier Fragen (`approved`, `pending`, `processing`, `rejected`) mit Benutzerverknüpfung sowie acht Einreichungen. Fünf `accepted`-Fälle: jeweils Verknüpfung zu einer dieser vier Fragen und ein Fall ohne Frage; zusätzlich je eine `pending`-, `processing`- und `rejected`-Einreichung. Originale enthalten Antworten, Nullkoordinaten, synthetische Kontaktfelder, Zeitstempel, Ablehnungs-/Retrydaten.
+
+Nach der Befüllung wandte das zweite Prisma-Kommando genau die Moderationsmigration an (Exit 0). Ein Inline-Node-Lauf mit dem vorhandenen PostgreSQL-Treiber verglich sämtliche Zeilen und alten Spalten von `User`, `Question` und `QuestionSubmission` gegen den Snapshot: identisch, einschließlich aller 17 alten Einreichungsspalten, IDs und Verknüpfungen. Alle acht Einreichungen haben danach `revision=0` und leere neue optionale Felder; sieben abgeschlossene Migrationen vorhanden. Lokale Artefakte: `.local-test/legacy-before.json`, `legacy-after.json`.
+
+Moderationsprüfung mit `node --conditions=react-server --import tsx --input-type=module` über Inline-Code und echten HTTP-Abfragen gegen einen eigenen Next-Entwicklungsserver auf `127.0.0.1:3001`. Beide DB-Variablen auf `tern_legacy_acceptance`, KI deaktiviert, OpenAI-Key leer, ausschließlich lokaler Dateitransport, SMTP-Zugangsdaten leer, synthetischer Testadmin. Kein Mailversand während dieser Prüfung.
+
+Ergebnisse: `getSubmission` meldet nur den `accepted`-Fall mit `approved`-Frage als veröffentlicht; die anderen vier als `legacyReview`. `/api/questions/?q=Legacy&take=50` liefert zunächst exakt die eine freigegebene Frage. Alten Beitrag `legacy-s-no-question` vervollständigt und mit Revision 0 gespeichert: weiterhin nur eine öffentliche Frage. Mit Revision 1 freigegeben: genau zwei öffentliche Fragen, neue Frage mit `0/0`, Verknüpfung und zwei Moderationsereignissen. Ursprüngliche Angaben einschließlich Kontakt-/Retrydaten und Zeitstempeln bleiben erhalten. Artefakt: `.local-test/legacy-publication.json`.
+
+Prüfgrenzen und korrigierte Prüfansätze: Der direkte Import der HTTP-Route unter der React-Server-Bedingung scheiterte an Next/React-Context; deshalb echte HTTP-Abfragen verwendet. Der erste Vergleich eines Datums zwischen PostgreSQL-Treiber und Prisma zeigte unterschiedliche Zeitzoneninterpretationen eines `timestamp without time zone`; der abschließende Originalvergleich verwendete denselben Treiber wie der Vorher-Snapshot und bestand. Dies waren Prüfansatzfehler, keine nachgewiesenen Produktfehler. Der Next-Prozess wurde anschließend beendet.
+
+### 8.2 Lokaler Mailbetrieb
+
+Weitere separate Datenbank `tern_ops_acceptance` auf derselben lokalen Instanz erstellt und mit `npx.cmd --no-install prisma migrate deploy` vollständig migriert (Exit 0). Mailprüfungen als Inline-Node-Lauf mit `--conditions=react-server --import tsx --input-type=module`; DB ausdrücklich auf diese Datenbank gesetzt. `NODE_ENV=development`, `MAIL_TRANSPORT=file`, `MAIL_OUTBOX_DIR=.local-test/ops-mail`, `APP_BASE_URL=http://localhost:3001`, `ADMIN_EMAIL=editor@example.invalid`, KI deaktiviert, SMTP-Host/-Benutzer/-Passwort und OpenAI-Key leer.
+
+Mit einer synthetischen Einreichung `ops-mail` nachgewiesen:
+
+- Acht gleichzeitige Aufrufe von `notifyAdminOfSubmission`: genau ein Adapteraufruf und ein Versandversuch; Dateiversand mit korrektem Empfänger und Admin-Link tatsächlich geprüft.
+- Nach Neu-Vormerken fünf kontrollierte Adapterfehler: nachvollziehbarer `lastError`, erneuter Versuch mit künftigem Termin, fünfter Fehler setzt `failed`; kein sechster automatischer Versand. Für die Prüfung wurden Wartezeiten durch gezieltes Zurücksetzen des synthetischen `nextAttemptAt` verkürzt.
+- Manuelles Neu-Vormerken setzt Status und Versuche zurück. Künstlich abgelaufene Versand-Lease wird übernommen; lokaler Dateiversand erfolgreich, Status `sent`, Lease und Fehler geleert.
+
+Kein SMTP, kein Scheduler und keine gehostete Mailkonfiguration eingerichtet. Diese lokale Vorbereitung ersetzt nicht die Betriebsabnahme von Paket 2.3.
+
+### 8.3 Wartungskorrektur und isolierte Prüfung
+
+Vor Änderung zwei Fälle in `tern_ops_acceptance` angelegt und das vorhandene `node --import tsx scripts/maintenance.ts` ausgeführt: Ein 100 Tage alter abgelehnter Beitrag mit Mailadresse blieb erhalten, weil die Kontaktbereinigung sein `updatedAt` auf jetzt setzte. Ein Beitrag mit `email=null` und `termsAccepted=true` behielt den Einwilligungswert. Beide Fehler anschließend durch Datenbankabfrage bestätigt.
+
+Gezielte Korrektur: Das Prisma-`updateMany` für Kontaktfelder durch ein festes `$executeRaw`-Update ersetzt. Es leert `email` und `termsAccepted`, wenn eines der beiden Felder gesetzt ist, ohne den historischen Bearbeitungszeitpunkt zu ändern. Prisma-`@updatedAt` machte den bisherigen Aufruf ungeeignet; keine Änderung an Fristen, Schema oder Fragebestand. SQL bleibt innerhalb der vorhandenen Transaktion. Rein lesendes Agentenreview ohne Findings; Behauptung zur Timestamp-Erhaltung zusätzlich anhand Schema/Migrationen und tatsächlicher Datenbankprüfung kontrolliert.
+
+Vorher-/Nachher-Prüfung mit synthetischen Daten und erneutem `node --import tsx scripts/maintenance.ts`:
+
+- Zwei 100 Tage alte abgelehnte Beiträge, mit und ohne Kontaktfeld: gelöscht.
+- Kürzlich abgelehnter, alter offener und alter akzeptierter Beitrag: erhalten. Alle Kontakt-/Einwilligungsfelder, einschließlich des Falls ohne Mailadresse: geleert. Zeitstempel sämtlicher verbleibender Beiträge identisch zum Vorher-Snapshot.
+- Abgelaufene Session und RateBucket gelöscht; gültige Gegenstücke erhalten.
+- Verknüpfte veröffentlichte Frage und bereits versandter Mailauftrag erhalten.
+- Zweiter Wartungslauf: vollständig identischer erhaltener Zustand.
+- Fehlerprobe gegen den absichtlich unbelegten lokalen Port 55441: sichtbarer Prisma-Verbindungsfehler und Exit 1; kein stiller Erfolg.
+
+Artefakte: `.local-test/ops-maintenance-before.json`, `ops-maintenance-after.json`. Die vorhandene 90-Tage-Regel wird weiter anhand der letzten Bearbeitung (`updatedAt`) ausgewertet; die Betreiberbestätigung und ein produktiver Lauf stehen aus.
+
+`npx.cmd --no-install tsc --noEmit --incremental false`: bestanden. `npm.cmd run lint`: Exit 0, keine Fehler, unverändert 46 Warnungen. `git diff --check`: bestanden. Ein erneuter App-Build war für diese Änderung am separat ausgeführten Wartungsskript und der Beispielkonfiguration nicht erforderlich. Datenbankstart und tsx waren in der Sandbox durch `uv_os_get_passwd ENOMEM` blockiert; freigegebene Wiederholungen außerhalb bestanden. Prisma-Deprecation-Warnungen bleiben bestehen.
+
+### 8.4 Betriebsgrenzen und Übergabe
+
+`PRIVACY_CONTACT_EMAIL=privacy@example.invalid` mit Hinweis auf die tatsächliche öffentliche Kontaktadresse in `.env.example` ergänzt. Keine Betreiberangaben erfunden und keine öffentlichen Texte als rechtlich abgenommen markiert.
+
+Repository-Abgleich: keine lokale Vercel-Projektzuordnung; `docs/fork-pipeline.md` nennt lediglich das Teamdashboard. Plugin-Suche findet Vercel, aber ohne bestätigte Installation/Verbindung. Browser-Fallback wurde wegen konkurrierender Benutzereingaben beendet; Dashboard oder Projekteinstellungen wurden dabei nicht erreicht. Projekt/Zielumgebung, Datenbankzuordnung, Maildienst/Absender/Adminempfänger und Betreiber/Kontakt wurden gebündelt erfragt. Für die Wartung fehlt zusätzlich die Bestätigung der vorhandenen Fristen. Kein gehosteter Zugang, keine gehosteten Änderungen, Produktionsmigration, SMTP, produktive Wartung oder Release nach `main` aus diesen Prüfungen ableiten.
+
+Moritz hat anschließend ausdrücklich zunächst Platzhalter und Debugbetrieb gewünscht. Der vorhandene Dateitransport bleibt die lokale Lösung; Empfängerplatzhalter und Dateiausgabe werden in `.env.example` erklärt. Ein echter Maildienst, Absender und Empfänger werden erst später eingerichtet. Dafür wurde kein neuer Transport oder Konfigurationsmechanismus gebaut.
+
+Die aktive Fortsetzung und der genaue Paketstatus stehen ausschließlich in [TODO.md](../TODO.md). Die lokalen Prüfdaten und Artefakte bleiben unter dem ignorierten `.local-test/` erhalten; die eigene PostgreSQL-Instanz und Next wurden nach den Prüfungen gestoppt. Git-Abschluss: geprüfte Änderungen gemäß dauerhafter Freigabe nach `develop` integrieren, pushen und tatsächlichen Remote-Ref verifizieren. Commit-Vorschläge: `fix: preserve retention timestamps during maintenance` und `docs: record isolated operational acceptance and blockers`.
