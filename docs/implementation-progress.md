@@ -241,3 +241,13 @@ Repository-Abgleich: keine lokale Vercel-Projektzuordnung; `docs/fork-pipeline.m
 Moritz hat anschließend ausdrücklich zunächst Platzhalter und Debugbetrieb gewünscht. Der vorhandene Dateitransport bleibt die lokale Lösung; Empfängerplatzhalter und Dateiausgabe werden in `.env.example` erklärt. Ein echter Maildienst, Absender und Empfänger werden erst später eingerichtet. Dafür wurde kein neuer Transport oder Konfigurationsmechanismus gebaut.
 
 Die aktive Fortsetzung und der genaue Paketstatus stehen ausschließlich in [TODO.md](../TODO.md). Die lokalen Prüfdaten und Artefakte bleiben unter dem ignorierten `.local-test/` erhalten; die eigene PostgreSQL-Instanz und Next wurden nach den Prüfungen gestoppt. Git-Abschluss: geprüfte Änderungen gemäß dauerhafter Freigabe nach `develop` integrieren, pushen und tatsächlichen Remote-Ref verifizieren. Commit-Vorschläge: `fix: preserve retention timestamps during maintenance` und `docs: record isolated operational acceptance and blockers`.
+
+### 8.5 Bestätigte Hosting- und Mailentscheidungen
+
+Die Änderungen aus Abschnitt 8 wurden unter `2f663b2` nach `develop` integriert und gepusht; tatsächlicher Remote-Ref und sauberer Status wurden geprüft.
+
+Anschließende rein lesende Browserprüfung am 2026-12-08: [Vercel-Projekt `tern`](https://vercel.com/moritzschleichers-projects/tern) im angemeldeten Chrome erreichbar. Die Projektübersicht bestätigt Produktion unter `https://tern-nu.vercel.app/`, Branch `main`, Commit `5dc30ae9118b2a608f86077618948c40c96b4a05`, Status Ready. Für `develop` wird eine separate bereite Preview angezeigt. Datenbank, Umgebungsvariablen, Proxy und Adminzugang wurden dabei nicht geprüft. Keine gehosteten Einstellungen geändert und kein Deployment ausgelöst. Die zuvor fehlende Projektzuordnung und der Browserzugang aus Abschnitt 8.4 sind damit geklärt.
+
+Moritz bestätigt Resend für späteren automatischen Versand und mailbox.org für das künftige Adminpostfach; das Postfach richtet er später selbst ein. Konkrete Adresse und Absender bleiben offen. Vercel-Plugin wird vorerst weggelassen; Browserzugang genügt für die bisherige Sichtung. Platzhalter und lokaler Dateitransport bleiben bestehen. Diese Entscheidungen sind keine Freigabe für echten Versand oder Produktionsänderungen.
+
+Geprüft für diese reine Dokumentationsänderung: Abgleich mit der beobachteten Vercel-Projektübersicht und den ausdrücklichen Nutzerentscheidungen sowie `git diff --check`. Keine erneuten App-/DB-Tests erforderlich.

@@ -6,7 +6,7 @@ Stand: 2026-12-08. **Sprintziel: Die manuelle Moderation für den öffentlichen 
 
 Die Moderationsimplementierung ist auf `develop` gemergt und gepusht (`d4a1cdf`). Lokale DB-Integration, HTTP, Browserablauf, Dateiversand, Typen, Lint und Produktionsbuild wurden geprüft; Lint hat 46 bestehende Warnungen. Nachweise und lokale Konfiguration: [Fortschrittsbericht, Abschnitt 6](docs/implementation-progress.md#6-tatsächlich-ausgeführt-am-2026-12-08). Die folgende Planung ersetzt die bisherige aktive Paketliste in dessen Abschnitt 7.
 
-**Aktuelle Aktion:** Paket 2.1 bestanden; lokale Vorbereitungen abgeschlossen. Moritz hat am 2026-12-08 zunächst Platzhalter und Debugbetrieb gewünscht. Reale Mail-/Betreiberkonfiguration bleibt zurückgestellt; bei bestätigtem Vercel-Zugang zunächst Projekt, Zielumgebung und Datenbankzuordnung rein lesend prüfen. Bis dahin keine ausführbare unabhängige Restarbeit bekannt.
+**Aktuelle Aktion:** Paket 2.1 bestanden; lokale Vorbereitungen abgeschlossen. Moritz wünscht zunächst Platzhalter und Debugbetrieb. Vercel-Projekt und Branchzuordnung sind inzwischen im Browser bestätigt. Beim nächsten Fortsetzungsauftrag die verbleibende Vercel-Konfiguration einschließlich Datenbank-/Umgebungstrennung rein lesend prüfen; reale Mail-/Betreiberkonfiguration bleibt zurückgestellt.
 
 **Arbeitsstand:** Arbeitsbranch `codex/legacy-migration-check`, Abschlussziel `develop` mit geprüftem Remote-Stand; Branch bleibt erhalten. Wartungskorrektur in `36d08c1`. Altbestandsmigration, lokale Mail-Grenzfälle und korrigierte Wartung geprüft; `PRIVACY_CONTACT_EMAIL` in der Beispielkonfiguration ergänzt. [Nachweise: Fortschrittsbericht, Abschnitt 8](docs/implementation-progress.md#8-isolierte-betriebsprüfungen-am-2026-12-08). Keine neuen Abhängigkeiten oder Testdateien.
 
@@ -24,7 +24,7 @@ Bearbeitungsreihenfolge 2.1 bis 2.5. Unabhängige Vorbereitungen dürfen bei ein
 
 ### 2.2 Vercel-Konfiguration und Adminzugang einrichten
 
-**Status:** Blockiert. Paket 2.1 bestanden; Vercel-Projekt, Zielumgebung, Datenbankzuordnung und Zugang fehlen noch. Vercel-Plugin gefunden, aber nicht verbunden; Browserprüfung wegen konkurrierender Benutzereingaben beendet. Keine gehosteten Einstellungen geändert. [Nachweis 8.4](docs/implementation-progress.md#84-betriebsgrenzen-und-übergabe).
+**Status:** In Arbeit. Paket 2.1 bestanden. Browserzugang zu Projekt `tern` bestätigt: Produktion `main` unter `tern-nu.vercel.app`, separate Vorschau für `develop`. Datenbankzuordnung, Umgebungsvariablen, Proxy und Adminzugang noch nicht geprüft. Vercel-Plugin wird nicht benötigt. Keine gehosteten Einstellungen geändert. [Nachweis 8.5](docs/implementation-progress.md#85-bestätigte-hosting--und-mailentscheidungen).
 
 **Umfang:** Vorhandene Vercel-Projekteinstellungen, Build-/Startkonfiguration, Branchzuordnung und Trennung der Umgebungen prüfen. Benötigte Variablen für Datenbank, Basis-URL, Adminname, Passworthash und Sessionsecret vollständig zuordnen; Geheimnisse nicht im Repository speichern. KI deaktiviert lassen. Proxy-Verhalten und dazu passende Ratenlimitkonfiguration prüfen. Änderungen an einer gehosteten Umgebung und ein etwaiges Deployment erst nach entsprechendem Auftrag ausführen.
 
@@ -56,7 +56,7 @@ Bearbeitungsreihenfolge 2.1 bis 2.5. Unabhängige Vorbereitungen dürfen bei ein
 
 ## 3. Bekannte offene Angaben und Freigaben
 
-Paket 2.1 benötigt keinen Nutzereingriff mehr. Moritz wünscht vorerst Platzhalter und lokalen Debugbetrieb; reale Absender-/Empfänger- und Betreiberangaben werden später gemeinsam festgelegt. Für eine Betriebsabnahme fehlen weiterhin die verifizierte Zielumgebung/Vercel-Zuordnung und ihr Zugang, Maildienst mit Absender und Adminempfänger, tatsächliche Betreiber-/Kontaktangaben sowie die Bestätigung der vorhandenen Aufbewahrungsregeln (90 Tage für abgelehnte Beiträge nach letzter Bearbeitung, Alt-Kontaktfelder beim Wartungslauf). Repository und verfügbare Integrationen wurden geprüft. Gehostete Änderungen, produktive Wartung und echter Versand benötigen anschließend einen konkreten Auftrag. Keine Zugangsdaten in diese Datei schreiben.
+Paket 2.1 benötigt keinen Nutzereingriff mehr. Moritz wünscht vorerst Platzhalter und lokalen Debugbetrieb. **Festgelegt:** Resend für automatischen Versand; mailbox.org für das spätere Adminpostfach, das Moritz selbst einrichtet. Absender, konkrete Empfängeradresse und Betreiberangaben werden später gemeinsam festgelegt. Vercel ist im angemeldeten Browser zugänglich; das Plugin lässt Moritz weg. Für die Betriebsabnahme fehlen weiterhin die geprüfte Datenbank-/Umgebungstrennung, Maileinrichtung, Betreiber-/Kontaktangaben sowie die Bestätigung der vorhandenen Aufbewahrungsregeln (90 Tage für abgelehnte Beiträge nach letzter Bearbeitung, Alt-Kontaktfelder beim Wartungslauf). Gehostete Änderungen, produktive Wartung und echter Versand benötigen anschließend einen konkreten Auftrag. Keine Zugangsdaten in diese Datei schreiben.
 
 ## 4. Grenzen und Sprintabschluss
 
